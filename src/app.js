@@ -2,61 +2,58 @@ const express = require('express');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
-const errorHandler = require('./middlewares/errorHandler');
+const errorHandler = require('./middlewares/errorHandler.middleware');
 
-// ====== YE 5 NAYI LINES ADD KARO ⬇️ ======
-const helmet = require('helmet');
-const mongoSanitize = require('express-mongo-sanitize');
-const xss = require('xss-clean');
-const morgan = require('morgan');
-const path = require('path');
+// Import routes
+const authRoutes = require('./routes/auth.routes');
+const propertyRoutes = require('./routes/property.routes');
+const appointmentRoutes = require('./routes/appointment.routes');
+const favoriteRoutes = require('./routes/favorite.routes');
+const adminRoutes = require('./routes/admin.routes');
+const userRoutes = require('./routes/user.routes');
 
 const app = express();
 
-// ====== YE SECURITY MIDDLEWARES ADD KARO ⬇️ ======
-app.use(helmet()); // Security headers
-app.use(mongoSanitize()); // NoSQL injection se bachao
-app.use(xss()); // XSS attacks se bachao
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// ====== LOGGING ⬇️ ======
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev')); // Request logs
-}
+// Static files for uploads
+app.use('/uploads', express.static('uploads'));
 
-// ====== CORS CONFIG (pehle wale ki jagah) ⬇️ ======
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-  credentials: true
-}));
-
-app.use(express.json({ limit: '10mb' })); // Body size limit
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// ====== STATIC FILES (uploads folder serve karne ke liye) ⬇️ ======
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
-
-
-// ========== Swagger Documentation ==========
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-
-// ========== Test Route ==========
-app.get('/', (req, res) => {
-  res.json({ 
+// Health check
+app.get('/health', (req, res) => {
+  res.status(200).json({
     success: true,
-    message: '🏠 Real Estate API is running!',
-    docs: 'http://localhost:5000/api-docs'
+    message: 'Server is running',
+    timestamp: new Date().toISOString()
   });
 });
 
-// ========== API Routes ==========
-app.use('/api/auth', require('./routes/authRoutes'));
-app.use('/api/properties', require('./routes/propertyRoutes'));
-app.use('/api/appointments', require('./routes/appointmentRoutes'));
-app.use('/api/favorites', require('./routes/favoriteRoutes'));
-app.use('/api/users', require('./routes/userRoutes'));
-app.use('/api/notifications', require('./routes/notificationRoutes'))
+// API Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'Real Estate API Documentation'
+}));
 
-// ========== Error Handler (Last me) ==========
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/properties', propertyRoutes);
+app.use('/api/appointments', appointmentRoutes);
+app.use('/api/favorites', favoriteRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/users', userRoutes);
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found'
+  });
+});
+
+// Error handler (must be last)
 app.use(errorHandler);
 
 module.exports = app;

@@ -1,12 +1,17 @@
-// src/routes/authRoutes.js - Authentication routes
-
 const express = require('express');
+const { body } = require('express-validator');
+const {
+  register,
+  login,
+  googleLogin,
+  getMe,
+  updateProfile,
+  changePassword
+} = require('../controllers/auth.controller');
+const { protect } = require('../middlewares/auth.middleware');
+
 const router = express.Router();
-const { register, login, getMe, googleLogin } = require('../controllers/authController');
-const { protect } = require('../middlewares/auth');
-const validate = require('../middlewares/validate');
-const { registerSchema, loginSchema } = require('../utils/validation');
-const { registerLimiter, loginLimiter } = require('../middlewares/rateLimiter');
+
 /**
  * @swagger
  * /api/auth/register:
@@ -35,12 +40,24 @@ const { registerLimiter, loginLimiter } = require('../middlewares/rateLimiter');
  *                 type: string
  *               role:
  *                 type: string
- *                 enum: [buyer, seller]
+ *                 enum: [buyer, seller, admin]
+ *               companyName:
+ *                 type: string
  *     responses:
  *       201:
  *         description: User registered successfully
  */
-router.post('/register', registerLimiter, validate(registerSchema), register);
+router.post(
+  '/register',
+  [
+    body('name').notEmpty().withMessage('Name is required'),
+    body('email').isEmail().withMessage('Valid email is required'),
+    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+    body('phone').notEmpty().withMessage('Phone number is required'),
+    body('role').optional().isIn(['buyer', 'seller', 'admin'])
+  ],
+  register
+);
 
 /**
  * @swagger
@@ -66,49 +83,55 @@ router.post('/register', registerLimiter, validate(registerSchema), register);
  *       200:
  *         description: Login successful
  */
-router.post('/login', loginLimiter, validate(loginSchema), login);
-
-/**
- * @swagger
- * /api/auth/me:
- *   get:
- *     summary: Get current logged in user
- *     tags: [Authentication]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: User details fetched
- */
-router.get('/me', protect, getMe);
+router.post(
+  '/login',
+  [
+    body('email').isEmail().withMessage('Valid email is required'),
+    body('password').notEmpty().withMessage('Password is required')
+  ],
+  login
+);
 
 /**
  * @swagger
  * /api/auth/google:
  *   post:
- *     summary: Mock Google login
+ *     summary: Google Login (Mocked)
  *     tags: [Authentication]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - email
- *               - name
- *               - googleId
- *             properties:
- *               email:
- *                 type: string
- *               name:
- *                 type: string
- *               googleId:
- *                 type: string
- *     responses:
- *       200:
- *         description: Google login successful
  */
 router.post('/google', googleLogin);
+
+/**
+ * @swagger
+ * /api/auth/me:
+ *   get:
+ *     summary: Get current user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get('/me', protect, getMe);
+
+/**
+ * @swagger
+ * /api/auth/profile:
+ *   put:
+ *     summary: Update profile
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.put('/profile', protect, updateProfile);
+
+/**
+ * @swagger
+ * /api/auth/change-password:
+ *   put:
+ *     summary: Change password
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.put('/change-password', protect, changePassword);
 
 module.exports = router;
