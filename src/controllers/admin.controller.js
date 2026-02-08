@@ -1,16 +1,10 @@
 const User = require('../models/User.model');
 const Property = require('../models/Property.model');
 const Appointment = require('../models/Appointment.model');
-const Notification = require('../models/Notification.model');
 const ResponseHandler = require('../utils/responseHandler');
 const notificationService = require('../services/notification.service');
 const { USER_ROLES, PROPERTY_STATUS, SELLER_STATUS } = require('../utils/constants');
 
-/**
- * @desc    Get all users
- * @route   GET /api/admin/users
- * @access  Private (Admin)
- */
 exports.getAllUsers = async (req, res, next) => {
   try {
     const { role, isApproved, page = 1, limit = 20, search } = req.query;
@@ -50,11 +44,6 @@ exports.getAllUsers = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get user by ID
- * @route   GET /api/admin/users/:id
- * @access  Private (Admin)
- */
 exports.getUserById = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id).select('-password');
@@ -63,7 +52,6 @@ exports.getUserById = async (req, res, next) => {
       return ResponseHandler.error(res, 'User not found', 404);
     }
 
-    // Get additional stats based on role
     let stats = {};
     
     if (user.role === USER_ROLES.SELLER) {
@@ -91,14 +79,9 @@ exports.getUserById = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Approve/Block seller account
- * @route   PUT /api/admin/sellers/:id/approval
- * @access  Private (Admin)
- */
 exports.updateSellerStatus = async (req, res, next) => {
   try {
-    const { status } = req.body; // 'approved' or 'blocked'
+    const { status } = req.body;
 
     if (!status || ![SELLER_STATUS.APPROVED, SELLER_STATUS.BLOCKED].includes(status)) {
       return ResponseHandler.error(res, 'Invalid status. Use "approved" or "blocked"', 400);
@@ -117,7 +100,6 @@ exports.updateSellerStatus = async (req, res, next) => {
     seller.isApproved = status;
     await seller.save();
 
-    // Send notification
     await notificationService.createNotification(
       seller._id,
       status === SELLER_STATUS.APPROVED ? 'account_approved' : 'account_blocked',
@@ -139,11 +121,6 @@ exports.updateSellerStatus = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get all properties (for admin review)
- * @route   GET /api/admin/properties
- * @access  Private (Admin)
- */
 exports.getAllPropertiesAdmin = async (req, res, next) => {
   try {
     const { status, page = 1, limit = 20, search } = req.query;
@@ -182,11 +159,6 @@ exports.getAllPropertiesAdmin = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Approve/Reject property
- * @route   PUT /api/admin/properties/:id/approval
- * @access  Private (Admin)
- */
 exports.updatePropertyStatus = async (req, res, next) => {
   try {
     const { status, rejectionReason } = req.body;
@@ -212,7 +184,6 @@ exports.updatePropertyStatus = async (req, res, next) => {
 
     await property.save();
 
-    // Send notification to seller
     await notificationService.notifyPropertyStatus(
       property,
       property.seller,
@@ -230,11 +201,6 @@ exports.updatePropertyStatus = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get all appointments (admin view)
- * @route   GET /api/admin/appointments
- * @access  Private (Admin)
- */
 exports.getAllAppointments = async (req, res, next) => {
   try {
     const { status, type, page = 1, limit = 20 } = req.query;
@@ -268,14 +234,8 @@ exports.getAllAppointments = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get dashboard statistics
- * @route   GET /api/admin/dashboard
- * @access  Private (Admin)
- */
 exports.getDashboardStats = async (req, res, next) => {
   try {
-    // User stats
     const totalUsers = await User.countDocuments();
     const buyers = await User.countDocuments({ role: USER_ROLES.BUYER });
     const sellers = await User.countDocuments({ role: USER_ROLES.SELLER });
@@ -285,7 +245,6 @@ exports.getDashboardStats = async (req, res, next) => {
       isApproved: SELLER_STATUS.PENDING 
     });
 
-    // Property stats
     const totalProperties = await Property.countDocuments();
     const approvedProperties = await Property.countDocuments({ 
       status: PROPERTY_STATUS.APPROVED 
@@ -301,7 +260,6 @@ exports.getDashboardStats = async (req, res, next) => {
       status: PROPERTY_STATUS.APPROVED 
     });
 
-    // Appointment stats
     const totalAppointments = await Appointment.countDocuments();
     const scheduledAppointments = await Appointment.countDocuments({ 
       status: 'scheduled',
@@ -311,7 +269,6 @@ exports.getDashboardStats = async (req, res, next) => {
       status: 'completed' 
     });
 
-    // Recent activities
     const recentUsers = await User.find()
       .select('name email role createdAt')
       .sort({ createdAt: -1 })
@@ -355,11 +312,6 @@ exports.getDashboardStats = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Deactivate/Activate user
- * @route   PUT /api/admin/users/:id/status
- * @access  Private (Admin)
- */
 exports.toggleUserStatus = async (req, res, next) => {
   try {
     const user = await User.findById(req.params.id);
@@ -385,11 +337,6 @@ exports.toggleUserStatus = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get platform analytics
- * @route   GET /api/admin/analytics
- * @access  Private (Admin)
- */
 exports.getAnalytics = async (req, res, next) => {
   try {
     const { startDate, endDate } = req.query;
@@ -401,7 +348,6 @@ exports.getAnalytics = async (req, res, next) => {
       if (endDate) dateFilter.createdAt.$lte = new Date(endDate);
     }
 
-    // Properties by configuration
     const propertiesByConfig = await Property.aggregate([
       { $match: { status: PROPERTY_STATUS.APPROVED, ...dateFilter } },
       {
@@ -413,7 +359,6 @@ exports.getAnalytics = async (req, res, next) => {
       }
     ]);
 
-    // Properties by city
     const propertiesByCity = await Property.aggregate([
       { $match: { status: PROPERTY_STATUS.APPROVED, ...dateFilter } },
       {
@@ -426,7 +371,6 @@ exports.getAnalytics = async (req, res, next) => {
       { $limit: 10 }
     ]);
 
-    // Appointments by type
     const appointmentsByType = await Appointment.aggregate([
       { $match: dateFilter },
       {
@@ -437,7 +381,6 @@ exports.getAnalytics = async (req, res, next) => {
       }
     ]);
 
-    // Growth metrics
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 

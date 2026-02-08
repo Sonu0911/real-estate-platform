@@ -1,14 +1,8 @@
 const { validationResult } = require('express-validator');
 const Property = require('../models/Property.model');
-const User = require('../models/User.model');
 const ResponseHandler = require('../utils/responseHandler');
 const { PROPERTY_STATUS, USER_ROLES } = require('../utils/constants');
 
-/**
- * @desc    Create new property
- * @route   POST /api/properties
- * @access  Private (Seller only)
- */
 exports.createProperty = async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -17,21 +11,10 @@ exports.createProperty = async (req, res, next) => {
     }
 
     const {
-      title,
-      description,
-      price,
-      configuration,
-      location,
-      budgetRange,
-      possessionDate,
-      amenities,
-      isPremium,
-      area,
-      propertyType,
-      furnishingStatus
+      title, description, price, configuration, location, budgetRange,
+      possessionDate, amenities, isPremium, area, propertyType, furnishingStatus
     } = req.body;
 
-    // Handle file uploads
     const media = {
       images: [],
       sampleFlatVideo: null,
@@ -85,53 +68,30 @@ exports.createProperty = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get all properties (with filters)
- * @route   GET /api/properties
- * @access  Public
- */
 exports.getAllProperties = async (req, res, next) => {
   try {
     const {
-      city,
-      locality,
-      state,
-      configuration,
-      minPrice,
-      maxPrice,
-      propertyType,
-      furnishingStatus,
-      search,
-      page = 1,
-      limit = 10,
-      sortBy = 'createdAt',
-      sortOrder = 'desc'
+      city, locality, state, configuration, minPrice, maxPrice,
+      propertyType, furnishingStatus, search, page = 1, limit = 10,
+      sortBy = 'createdAt', sortOrder = 'desc'
     } = req.query;
 
     const query = { status: PROPERTY_STATUS.APPROVED, isActive: true };
 
-    // Location filters
     if (city) query['location.city'] = new RegExp(city, 'i');
     if (locality) query['location.locality'] = new RegExp(locality, 'i');
     if (state) query['location.state'] = new RegExp(state, 'i');
-
-    // Configuration filter
     if (configuration) query.configuration = configuration;
 
-    // Price range filter
     if (minPrice || maxPrice) {
       query.price = {};
       if (minPrice) query.price.$gte = Number(minPrice);
       if (maxPrice) query.price.$lte = Number(maxPrice);
     }
 
-    // Property type filter
     if (propertyType) query.propertyType = propertyType;
-
-    // Furnishing status filter
     if (furnishingStatus) query.furnishingStatus = furnishingStatus;
 
-    // Search filter
     if (search) {
       query.$or = [
         { title: new RegExp(search, 'i') },
@@ -143,9 +103,8 @@ exports.getAllProperties = async (req, res, next) => {
 
     const skip = (page - 1) * limit;
 
-    // Sort: Premium listings first, then by sortBy field
     const sort = {};
-    sort.isPremium = -1; // Premium first
+    sort.isPremium = -1;
     sort[sortBy] = sortOrder === 'asc' ? 1 : -1;
 
     const properties = await Property.find(query)
@@ -169,11 +128,6 @@ exports.getAllProperties = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get single property
- * @route   GET /api/properties/:id
- * @access  Public
- */
 exports.getPropertyById = async (req, res, next) => {
   try {
     const property = await Property.findById(req.params.id)
@@ -183,7 +137,6 @@ exports.getPropertyById = async (req, res, next) => {
       return ResponseHandler.error(res, 'Property not found', 404);
     }
 
-    // Only show approved properties to public
     if (property.status !== PROPERTY_STATUS.APPROVED && 
         (!req.user || (req.user.id !== property.seller._id.toString() && req.user.role !== USER_ROLES.ADMIN))) {
       return ResponseHandler.error(res, 'Property not available', 404);
@@ -195,11 +148,6 @@ exports.getPropertyById = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get seller's own properties
- * @route   GET /api/properties/my-properties
- * @access  Private (Seller)
- */
 exports.getMyProperties = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, status } = req.query;
@@ -229,11 +177,6 @@ exports.getMyProperties = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Update property
- * @route   PUT /api/properties/:id
- * @access  Private (Seller - own property)
- */
 exports.updateProperty = async (req, res, next) => {
   try {
     let property = await Property.findById(req.params.id);
@@ -242,24 +185,13 @@ exports.updateProperty = async (req, res, next) => {
       return ResponseHandler.error(res, 'Property not found', 404);
     }
 
-    // Check ownership
     if (property.seller.toString() !== req.user.id && req.user.role !== USER_ROLES.ADMIN) {
       return ResponseHandler.error(res, 'Not authorized to update this property', 403);
     }
 
     const {
-      title,
-      description,
-      price,
-      configuration,
-      location,
-      budgetRange,
-      possessionDate,
-      amenities,
-      isPremium,
-      area,
-      propertyType,
-      furnishingStatus
+      title, description, price, configuration, location, budgetRange,
+      possessionDate, amenities, isPremium, area, propertyType, furnishingStatus
     } = req.body;
 
     const updateData = {};
@@ -276,7 +208,6 @@ exports.updateProperty = async (req, res, next) => {
     if (propertyType) updateData.propertyType = propertyType;
     if (furnishingStatus) updateData.furnishingStatus = furnishingStatus;
 
-    // Handle file uploads
     if (req.files) {
       if (!updateData.media) updateData.media = property.media;
       
@@ -294,7 +225,6 @@ exports.updateProperty = async (req, res, next) => {
       }
     }
 
-    // If property was rejected and being updated, set to pending again
     if (property.status === PROPERTY_STATUS.REJECTED) {
       updateData.status = PROPERTY_STATUS.PENDING;
       updateData.rejectionReason = null;
@@ -303,10 +233,7 @@ exports.updateProperty = async (req, res, next) => {
     property = await Property.findByIdAndUpdate(
       req.params.id,
       updateData,
-      {
-        new: true,
-        runValidators: true
-      }
+      { new: true, runValidators: true }
     ).populate('seller', 'name email companyName');
 
     return ResponseHandler.success(res, property, 'Property updated successfully');
@@ -315,11 +242,6 @@ exports.updateProperty = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Delete property
- * @route   DELETE /api/properties/:id
- * @access  Private (Seller - own property or Admin)
- */
 exports.deleteProperty = async (req, res, next) => {
   try {
     const property = await Property.findById(req.params.id);
@@ -328,12 +250,10 @@ exports.deleteProperty = async (req, res, next) => {
       return ResponseHandler.error(res, 'Property not found', 404);
     }
 
-    // Check ownership
     if (property.seller.toString() !== req.user.id && req.user.role !== USER_ROLES.ADMIN) {
       return ResponseHandler.error(res, 'Not authorized to delete this property', 403);
     }
 
-    // Soft delete
     property.isActive = false;
     await property.save();
 
@@ -343,11 +263,6 @@ exports.deleteProperty = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get property statistics for seller
- * @route   GET /api/properties/stats
- * @access  Private (Seller)
- */
 exports.getPropertyStats = async (req, res, next) => {
   try {
     const stats = await Property.aggregate([

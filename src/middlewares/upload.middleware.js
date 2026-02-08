@@ -2,7 +2,6 @@ const multer = require('multer');
 const path = require('path');
 const ResponseHandler = require('../utils/responseHandler');
 
-// Configure storage
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, 'uploads/');
@@ -13,9 +12,7 @@ const storage = multer.diskStorage({
   }
 });
 
-// File filter
 const fileFilter = (req, file, cb) => {
-  // Images
   if (file.fieldname === 'images') {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
@@ -23,7 +20,6 @@ const fileFilter = (req, file, cb) => {
       cb(new Error('Only image files are allowed for images'), false);
     }
   }
-  // Videos
   else if (file.fieldname === 'sampleFlatVideo' || file.fieldname === 'buildingVideo' || file.fieldname === 'localityVideo') {
     if (file.mimetype.startsWith('video/')) {
       cb(null, true);
@@ -40,11 +36,10 @@ const upload = multer({
   storage: storage,
   fileFilter: fileFilter,
   limits: {
-    fileSize: 50 * 1024 * 1024 // 50MB limit
+    fileSize: 50 * 1024 * 1024
   }
 });
 
-// Property media upload
 exports.uploadPropertyMedia = upload.fields([
   { name: 'images', maxCount: 10 },
   { name: 'sampleFlatVideo', maxCount: 1 },
@@ -52,10 +47,8 @@ exports.uploadPropertyMedia = upload.fields([
   { name: 'localityVideo', maxCount: 1 }
 ]);
 
-// Single image upload
 exports.uploadSingle = upload.single('image');
 
-// Handle multer errors
 exports.handleUploadError = (err, req, res, next) => {
   if (err instanceof multer.MulterError) {
     if (err.code === 'LIMIT_FILE_SIZE') {

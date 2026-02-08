@@ -6,12 +6,20 @@ const notificationSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
-  type: {
-    type: String,
-    enum: ['appointment_scheduled', 'appointment_updated', 'appointment_cancelled', 
-           'property_approved', 'property_rejected', 'payment_received'],
-    required: true
-  },
+   type: {
+  type: String,
+  enum: [
+    'appointment_scheduled', 
+    'appointment_updated', 
+    'appointment_cancelled', 
+    'property_approved', 
+    'property_rejected', 
+    'payment_received',
+    'account_approved', 
+    'account_blocked'      
+  ],
+  required: true
+},
   title: {
     type: String,
     required: true

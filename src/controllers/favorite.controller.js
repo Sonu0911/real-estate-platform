@@ -2,22 +2,15 @@ const Favorite = require('../models/Favorite.model');
 const Property = require('../models/Property.model');
 const ResponseHandler = require('../utils/responseHandler');
 
-/**
- * @desc    Add property to favorites
- * @route   POST /api/favorites/:propertyId
- * @access  Private (Buyer)
- */
 exports.addToFavorites = async (req, res, next) => {
   try {
     const { propertyId } = req.params;
 
-    // Check if property exists
     const property = await Property.findById(propertyId);
     if (!property) {
       return ResponseHandler.error(res, 'Property not found', 404);
     }
 
-    // Check if already in favorites
     const existingFavorite = await Favorite.findOne({
       buyer: req.user.id,
       property: propertyId
@@ -46,11 +39,6 @@ exports.addToFavorites = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get all favorite properties
- * @route   GET /api/favorites
- * @access  Private (Buyer)
- */
 exports.getFavorites = async (req, res, next) => {
   try {
     const { page = 1, limit = 10 } = req.query;
@@ -83,11 +71,6 @@ exports.getFavorites = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Remove property from favorites
- * @route   DELETE /api/favorites/:propertyId
- * @access  Private (Buyer)
- */
 exports.removeFromFavorites = async (req, res, next) => {
   try {
     const { propertyId } = req.params;
@@ -107,11 +90,6 @@ exports.removeFromFavorites = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Check if property is in favorites
- * @route   GET /api/favorites/check/:propertyId
- * @access  Private (Buyer)
- */
 exports.checkFavorite = async (req, res, next) => {
   try {
     const { propertyId } = req.params;

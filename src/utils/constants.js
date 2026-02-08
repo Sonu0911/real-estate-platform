@@ -35,6 +35,8 @@ module.exports = {
     APPOINTMENT_CANCELLED: 'appointment_cancelled',
     PROPERTY_APPROVED: 'property_approved',
     PROPERTY_REJECTED: 'property_rejected',
-    PAYMENT_RECEIVED: 'payment_received'
+    PAYMENT_RECEIVED: 'payment_received',
+    ACCOUNT_APPROVED: 'account_approved',    
+    ACCOUNT_BLOCKED: 'account_blocked'       
   }
 };

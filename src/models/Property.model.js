@@ -38,7 +38,6 @@ const propertySchema = new mongoose.Schema({
       required: true
     },
     address: String,
-    // Mocked for now
     latitude: Number,
     longitude: Number
   },

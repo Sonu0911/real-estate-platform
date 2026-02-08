@@ -2,11 +2,6 @@ const paymentService = require('../services/payment.service');
 const notificationService = require('../services/notification.service');
 const ResponseHandler = require('../utils/responseHandler');
 
-/**
- * @desc    Process seller payment (Mock)
- * @route   POST /api/users/seller-payment
- * @access  Private (Seller)
- */
 exports.processSellerPayment = async (req, res, next) => {
   try {
     const { amount = 5000 } = req.body;
@@ -27,11 +22,6 @@ exports.processSellerPayment = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get user notifications
- * @route   GET /api/users/notifications
- * @access  Private
- */
 exports.getNotifications = async (req, res, next) => {
   try {
     const { page = 1, limit = 20 } = req.query;
@@ -55,11 +45,6 @@ exports.getNotifications = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Mark notification as read
- * @route   PUT /api/users/notifications/:id/read
- * @access  Private
- */
 exports.markNotificationRead = async (req, res, next) => {
   try {
     const notification = await notificationService.markAsRead(
@@ -77,11 +62,6 @@ exports.markNotificationRead = async (req, res, next) => {
   }
 };
 
-/**
- * @desc    Get unread notification count
- * @route   GET /api/users/notifications/unread-count
- * @access  Private
- */
 exports.getUnreadCount = async (req, res, next) => {
   try {
     const Notification = require('../models/Notification.model');

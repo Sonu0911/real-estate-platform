@@ -1,27 +1,14 @@
 const express = require('express');
 const { body } = require('express-validator');
 const {
-  createAppointment,
-  getAppointments,
-  getAppointmentById,
-  updateAppointmentStatus,
-  rescheduleAppointment,
-  getAppointmentStats
+  createAppointment, getAppointments, getAppointmentById,
+  updateAppointmentStatus, rescheduleAppointment, getAppointmentStats
 } = require('../controllers/appointment.controller');
 const { protect } = require('../middlewares/auth.middleware');
 const { authorize } = require('../middlewares/roleCheck.middleware');
 
 const router = express.Router();
 
-/**
- * @swagger
- * /api/appointments:
- *   post:
- *     summary: Create new appointment
- *     tags: [Appointments]
- *     security:
- *       - bearerAuth: []
- */
 router.post(
   '/',
   protect,
@@ -35,48 +22,9 @@ router.post(
   createAppointment
 );
 
-/**
- * @swagger
- * /api/appointments:
- *   get:
- *     summary: Get all appointments
- *     tags: [Appointments]
- *     security:
- *       - bearerAuth: []
- */
 router.get('/', protect, getAppointments);
-
-/**
- * @swagger
- * /api/appointments/stats:
- *   get:
- *     summary: Get appointment statistics
- *     tags: [Appointments]
- *     security:
- *       - bearerAuth: []
- */
 router.get('/stats', protect, getAppointmentStats);
-
-/**
- * @swagger
- * /api/appointments/{id}:
- *   get:
- *     summary: Get appointment by ID
- *     tags: [Appointments]
- *     security:
- *       - bearerAuth: []
- */
 router.get('/:id', protect, getAppointmentById);
-
-/**
- * @swagger
- * /api/appointments/{id}/status:
- *   put:
- *     summary: Update appointment status
- *     tags: [Appointments]
- *     security:
- *       - bearerAuth: []
- */
 router.put(
   '/:id/status',
   protect,
@@ -86,16 +34,6 @@ router.put(
   ],
   updateAppointmentStatus
 );
-
-/**
- * @swagger
- * /api/appointments/{id}/reschedule:
- *   put:
- *     summary: Reschedule appointment
- *     tags: [Appointments]
- *     security:
- *       - bearerAuth: []
- */
 router.put(
   '/:id/reschedule',
   protect,

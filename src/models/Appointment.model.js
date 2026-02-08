@@ -36,8 +36,8 @@ const appointmentSchema = new mongoose.Schema({
   },
   buyerNotes: String,
   sellerNotes: String,
-  meetingLink: String, // For video calls
-  address: String, // For site visits
+  meetingLink: String,
+  address: String,
   cancelledBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'

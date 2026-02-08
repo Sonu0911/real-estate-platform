@@ -6,7 +6,6 @@ exports.protect = async (req, res, next) => {
   try {
     let token;
 
-    // Check for token in headers
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
       token = req.headers.authorization.split(' ')[1];
     }
@@ -16,10 +15,7 @@ exports.protect = async (req, res, next) => {
     }
 
     try {
-      // Verify token
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      
-      // Get user from token
       req.user = await User.findById(decoded.id).select('-password');
       
       if (!req.user) {
@@ -39,7 +35,6 @@ exports.protect = async (req, res, next) => {
   }
 };
 
-// Optional auth - doesn't fail if no token
 exports.optionalAuth = async (req, res, next) => {
   try {
     let token;
@@ -53,7 +48,6 @@ exports.optionalAuth = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         req.user = await User.findById(decoded.id).select('-password');
       } catch (error) {
-        // Token invalid but we don't fail
         req.user = null;
       }
     }

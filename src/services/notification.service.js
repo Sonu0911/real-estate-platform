@@ -2,7 +2,6 @@ const Notification = require('../models/Notification.model');
 const { NOTIFICATION_TYPES } = require('../utils/constants');
 
 class NotificationService {
-  // Create notification
   async createNotification(userId, type, title, message, relatedEntity = null, deliveryMethod = {}) {
     try {
       const notification = await Notification.create({
@@ -18,7 +17,6 @@ class NotificationService {
         }
       });
 
-      // Mock: Log instead of actually sending
       console.log('📧 Notification Created:', {
         to: userId,
         type,
@@ -33,10 +31,8 @@ class NotificationService {
     }
   }
 
-  // Appointment scheduled notification
   async notifyAppointmentScheduled(appointment, buyer, seller) {
     try {
-      // Notify buyer
       await this.createNotification(
         buyer._id,
         NOTIFICATION_TYPES.APPOINTMENT_SCHEDULED,
@@ -49,7 +45,6 @@ class NotificationService {
         { email: true, sms: true }
       );
 
-      // Notify seller
       await this.createNotification(
         seller._id,
         NOTIFICATION_TYPES.APPOINTMENT_SCHEDULED,
@@ -66,11 +61,9 @@ class NotificationService {
     }
   }
 
-  // Appointment updated notification
   async notifyAppointmentUpdated(appointment, buyer, seller, updatedBy) {
     try {
       const recipientId = updatedBy === 'buyer' ? seller._id : buyer._id;
-      const recipientName = updatedBy === 'buyer' ? seller.name : buyer.name;
 
       await this.createNotification(
         recipientId,
@@ -88,7 +81,6 @@ class NotificationService {
     }
   }
 
-  // Property status notification
   async notifyPropertyStatus(property, seller, status, reason = null) {
     try {
       const title = status === 'approved' ? 'Property Approved' : 'Property Rejected';
@@ -116,7 +108,6 @@ class NotificationService {
     }
   }
 
-  // Payment notification
   async notifyPaymentReceived(seller, amount) {
     try {
       await this.createNotification(
@@ -132,7 +123,6 @@ class NotificationService {
     }
   }
 
-  // Get user notifications
   async getUserNotifications(userId, page = 1, limit = 20) {
     try {
       const skip = (page - 1) * limit;
@@ -151,7 +141,6 @@ class NotificationService {
     }
   }
 
-  // Mark as read
   async markAsRead(notificationId, userId) {
     try {
       const notification = await Notification.findOneAndUpdate(
