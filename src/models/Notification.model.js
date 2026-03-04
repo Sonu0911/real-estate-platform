@@ -1,69 +1,41 @@
 const mongoose = require('mongoose');
 
-const notificationSchema = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
-  },
-   type: {
-  type: String,
-  enum: [
-    'appointment_scheduled', 
-    'appointment_updated', 
-    'appointment_cancelled', 
-    'property_approved', 
-    'property_rejected', 
-    'payment_received',
-    'account_approved', 
-    'account_blocked'      
-  ],
-  required: true
-},
-  title: {
-    type: String,
-    required: true
-  },
-  message: {
-    type: String,
-    required: true
-  },
-  relatedEntity: {
-    entityType: {
+const notificationSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    type: {
       type: String,
-      enum: ['appointment', 'property', 'payment']
+      enum: ['appointment', 'property', 'payment', 'approval', 'general'], // ✅ 'property' added
+      required: true,
     },
-    entityId: {
-      type: mongoose.Schema.Types.ObjectId
-    }
-  },
-  deliveryMethod: {
-    email: {
-      type: Boolean,
-      default: false
+    title: {
+      type: String,
+      required: true,
     },
-    sms: {
-      type: Boolean,
-      default: false
+    message: {
+      type: String,
+      required: true,
     },
-    whatsapp: {
+    metadata: {
+      type: Object,
+      default: {},
+    },
+    isRead: {
       type: Boolean,
-      default: false
-    }
+      default: false,
+    },
   },
-  isRead: {
-    type: Boolean,
-    default: false
-  },
-  isSent: {
-    type: Boolean,
-    default: false
+  {
+    timestamps: true,
   }
-}, {
-  timestamps: true
-});
+);
 
-// Index
-notificationSchema.index({ user: 1, isRead: 1, createdAt: -1 });
+// Index for faster queries
+notificationSchema.index({ user: 1, createdAt: -1 });
+notificationSchema.index({ user: 1, isRead: 1 });
 
 module.exports = mongoose.model('Notification', notificationSchema);

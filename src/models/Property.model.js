@@ -87,7 +87,17 @@ const propertySchema = new mongoose.Schema({
   isActive: {
     type: Boolean,
     default: true
-  }
+  },
+  averageRating: {
+  type: Number,
+  default: 0,
+  min: 0,
+  max: 5,
+},
+totalReviews: {
+  type: Number,
+  default: 0,
+},
 }, {
   timestamps: true
 });

@@ -3,6 +3,7 @@ const { validationResult } = require('express-validator');
 const User = require('../models/User.model');
 const ResponseHandler = require('../utils/responseHandler');
 const { USER_ROLES } = require('../utils/constants');
+const emailService = require('../../services/email.service')
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -40,13 +41,16 @@ exports.register = async (req, res, next) => {
     const token = generateToken(user._id);
 
     user.password = undefined;
+  emailService.sendWelcomeEmail(user).catch(err => {
+      console.error('Failed to send welcome email:', err.message);
+    });
 
-    return ResponseHandler.success(
-      res,
-      { user, token },
-      'User registered successfully',
-      201
-    );
+    res.status(201).json({
+      status: 'success',
+      message: 'User registered successfully',
+      data: { token, user },
+    });
+
   } catch (error) {
     next(error);
   }

@@ -1,9 +1,13 @@
-const User = require('../models/User.model');
-const Property = require('../models/Property.model');
-const Appointment = require('../models/Appointment.model');
-const ResponseHandler = require('../utils/responseHandler');
-const notificationService = require('../services/notification.service');
-const { USER_ROLES, PROPERTY_STATUS, SELLER_STATUS } = require('../utils/constants');
+const User = require("../models/User.model");
+const Property = require("../models/Property.model");
+const Appointment = require("../models/Appointment.model");
+const ResponseHandler = require("../utils/responseHandler");
+const notificationService = require("../../services/notification.service");
+const {
+  USER_ROLES,
+  PROPERTY_STATUS,
+  SELLER_STATUS,
+} = require("../utils/constants");
 
 exports.getAllUsers = async (req, res, next) => {
   try {
@@ -12,19 +16,19 @@ exports.getAllUsers = async (req, res, next) => {
     const query = {};
     if (role) query.role = role;
     if (isApproved) query.isApproved = isApproved;
-    
+
     if (search) {
       query.$or = [
-        { name: new RegExp(search, 'i') },
-        { email: new RegExp(search, 'i') },
-        { phone: new RegExp(search, 'i') }
+        { name: new RegExp(search, "i") },
+        { email: new RegExp(search, "i") },
+        { phone: new RegExp(search, "i") },
       ];
     }
 
     const skip = (page - 1) * limit;
 
     const users = await User.find(query)
-      .select('-password')
+      .select("-password")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
@@ -37,7 +41,7 @@ exports.getAllUsers = async (req, res, next) => {
       page,
       limit,
       total,
-      'Users fetched successfully'
+      "Users fetched successfully",
     );
   } catch (error) {
     next(error);
@@ -46,33 +50,35 @@ exports.getAllUsers = async (req, res, next) => {
 
 exports.getUserById = async (req, res, next) => {
   try {
-    const user = await User.findById(req.params.id).select('-password');
+    const user = await User.findById(req.params.id).select("-password");
 
     if (!user) {
-      return ResponseHandler.error(res, 'User not found', 404);
+      return ResponseHandler.error(res, "User not found", 404);
     }
 
     let stats = {};
-    
+
     if (user.role === USER_ROLES.SELLER) {
       const propertyCount = await Property.countDocuments({ seller: user._id });
-      const approvedProperties = await Property.countDocuments({ 
-        seller: user._id, 
-        status: PROPERTY_STATUS.APPROVED 
+      const approvedProperties = await Property.countDocuments({
+        seller: user._id,
+        status: PROPERTY_STATUS.APPROVED,
       });
       stats.properties = {
         total: propertyCount,
-        approved: approvedProperties
+        approved: approvedProperties,
       };
     } else if (user.role === USER_ROLES.BUYER) {
-      const appointmentCount = await Appointment.countDocuments({ buyer: user._id });
+      const appointmentCount = await Appointment.countDocuments({
+        buyer: user._id,
+      });
       stats.appointments = appointmentCount;
     }
 
     return ResponseHandler.success(
       res,
       { user, stats },
-      'User details fetched successfully'
+      "User details fetched successfully",
     );
   } catch (error) {
     next(error);
@@ -83,18 +89,25 @@ exports.updateSellerStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
 
-    if (!status || ![SELLER_STATUS.APPROVED, SELLER_STATUS.BLOCKED].includes(status)) {
-      return ResponseHandler.error(res, 'Invalid status. Use "approved" or "blocked"', 400);
+    if (
+      !status ||
+      ![SELLER_STATUS.APPROVED, SELLER_STATUS.BLOCKED].includes(status)
+    ) {
+      return ResponseHandler.error(
+        res,
+        'Invalid status. Use "approved" or "blocked"',
+        400,
+      );
     }
 
     const seller = await User.findById(req.params.id);
 
     if (!seller) {
-      return ResponseHandler.error(res, 'Seller not found', 404);
+      return ResponseHandler.error(res, "Seller not found", 404);
     }
 
     if (seller.role !== USER_ROLES.SELLER) {
-      return ResponseHandler.error(res, 'User is not a seller', 400);
+      return ResponseHandler.error(res, "User is not a seller", 400);
     }
 
     seller.isApproved = status;
@@ -102,19 +115,23 @@ exports.updateSellerStatus = async (req, res, next) => {
 
     await notificationService.createNotification(
       seller._id,
-      status === SELLER_STATUS.APPROVED ? 'account_approved' : 'account_blocked',
-      status === SELLER_STATUS.APPROVED ? 'Account Approved' : 'Account Blocked',
-      status === SELLER_STATUS.APPROVED 
-        ? 'Your seller account has been approved. You can now create property listings.'
-        : 'Your seller account has been blocked by admin.',
+      status === SELLER_STATUS.APPROVED
+        ? "account_approved"
+        : "account_blocked",
+      status === SELLER_STATUS.APPROVED
+        ? "Account Approved"
+        : "Account Blocked",
+      status === SELLER_STATUS.APPROVED
+        ? "Your seller account has been approved. You can now create property listings."
+        : "Your seller account has been blocked by admin.",
       null,
-      { email: true, sms: true }
+      { email: true, sms: true },
     );
 
     return ResponseHandler.success(
       res,
       seller,
-      `Seller ${status === SELLER_STATUS.APPROVED ? 'approved' : 'blocked'} successfully`
+      `Seller ${status === SELLER_STATUS.APPROVED ? "approved" : "blocked"} successfully`,
     );
   } catch (error) {
     next(error);
@@ -127,19 +144,19 @@ exports.getAllPropertiesAdmin = async (req, res, next) => {
 
     const query = {};
     if (status) query.status = status;
-    
+
     if (search) {
       query.$or = [
-        { title: new RegExp(search, 'i') },
-        { 'location.city': new RegExp(search, 'i') },
-        { 'location.locality': new RegExp(search, 'i') }
+        { title: new RegExp(search, "i") },
+        { "location.city": new RegExp(search, "i") },
+        { "location.locality": new RegExp(search, "i") },
       ];
     }
 
     const skip = (page - 1) * limit;
 
     const properties = await Property.find(query)
-      .populate('seller', 'name email companyName phone')
+      .populate("seller", "name email companyName phone")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
@@ -152,7 +169,7 @@ exports.getAllPropertiesAdmin = async (req, res, next) => {
       page,
       limit,
       total,
-      'Properties fetched successfully'
+      "Properties fetched successfully",
     );
   } catch (error) {
     next(error);
@@ -163,18 +180,25 @@ exports.updatePropertyStatus = async (req, res, next) => {
   try {
     const { status, rejectionReason } = req.body;
 
-    if (!status || ![PROPERTY_STATUS.APPROVED, PROPERTY_STATUS.REJECTED].includes(status)) {
-      return ResponseHandler.error(res, 'Invalid status. Use "approved" or "rejected"', 400);
+    if (
+      !status ||
+      ![PROPERTY_STATUS.APPROVED, PROPERTY_STATUS.REJECTED].includes(status)
+    ) {
+      return ResponseHandler.error(
+        res,
+        'Invalid status. Use "approved" or "rejected"',
+        400,
+      );
     }
 
     if (status === PROPERTY_STATUS.REJECTED && !rejectionReason) {
-      return ResponseHandler.error(res, 'Rejection reason is required', 400);
+      return ResponseHandler.error(res, "Rejection reason is required", 400);
     }
 
-    const property = await Property.findById(req.params.id).populate('seller');
+    const property = await Property.findById(req.params.id).populate("seller");
 
     if (!property) {
-      return ResponseHandler.error(res, 'Property not found', 404);
+      return ResponseHandler.error(res, "Property not found", 404);
     }
 
     property.status = status;
@@ -188,13 +212,13 @@ exports.updatePropertyStatus = async (req, res, next) => {
       property,
       property.seller,
       status,
-      rejectionReason
+      rejectionReason,
     );
 
     return ResponseHandler.success(
       res,
       property,
-      `Property ${status} successfully`
+      `Property ${status} successfully`,
     );
   } catch (error) {
     next(error);
@@ -212,9 +236,9 @@ exports.getAllAppointments = async (req, res, next) => {
     const skip = (page - 1) * limit;
 
     const appointments = await Appointment.find(query)
-      .populate('buyer', 'name email phone')
-      .populate('seller', 'name email phone companyName')
-      .populate('property', 'title location configuration price')
+      .populate("buyer", "name email phone")
+      .populate("seller", "name email phone companyName")
+      .populate("property", "title location configuration price")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit));
@@ -227,7 +251,7 @@ exports.getAllAppointments = async (req, res, next) => {
       page,
       limit,
       total,
-      'Appointments fetched successfully'
+      "Appointments fetched successfully",
     );
   } catch (error) {
     next(error);
@@ -240,43 +264,43 @@ exports.getDashboardStats = async (req, res, next) => {
     const buyers = await User.countDocuments({ role: USER_ROLES.BUYER });
     const sellers = await User.countDocuments({ role: USER_ROLES.SELLER });
     const admins = await User.countDocuments({ role: USER_ROLES.ADMIN });
-    const pendingSellers = await User.countDocuments({ 
-      role: USER_ROLES.SELLER, 
-      isApproved: SELLER_STATUS.PENDING 
+    const pendingSellers = await User.countDocuments({
+      role: USER_ROLES.SELLER,
+      isApproved: SELLER_STATUS.PENDING,
     });
 
     const totalProperties = await Property.countDocuments();
-    const approvedProperties = await Property.countDocuments({ 
-      status: PROPERTY_STATUS.APPROVED 
+    const approvedProperties = await Property.countDocuments({
+      status: PROPERTY_STATUS.APPROVED,
     });
-    const pendingProperties = await Property.countDocuments({ 
-      status: PROPERTY_STATUS.PENDING 
+    const pendingProperties = await Property.countDocuments({
+      status: PROPERTY_STATUS.PENDING,
     });
-    const rejectedProperties = await Property.countDocuments({ 
-      status: PROPERTY_STATUS.REJECTED 
+    const rejectedProperties = await Property.countDocuments({
+      status: PROPERTY_STATUS.REJECTED,
     });
-    const premiumProperties = await Property.countDocuments({ 
-      isPremium: true, 
-      status: PROPERTY_STATUS.APPROVED 
+    const premiumProperties = await Property.countDocuments({
+      isPremium: true,
+      status: PROPERTY_STATUS.APPROVED,
     });
 
     const totalAppointments = await Appointment.countDocuments();
-    const scheduledAppointments = await Appointment.countDocuments({ 
-      status: 'scheduled',
-      scheduledDate: { $gte: new Date() }
+    const scheduledAppointments = await Appointment.countDocuments({
+      status: "scheduled",
+      scheduledDate: { $gte: new Date() },
     });
-    const completedAppointments = await Appointment.countDocuments({ 
-      status: 'completed' 
+    const completedAppointments = await Appointment.countDocuments({
+      status: "completed",
     });
 
     const recentUsers = await User.find()
-      .select('name email role createdAt')
+      .select("name email role createdAt")
       .sort({ createdAt: -1 })
       .limit(5);
 
     const recentProperties = await Property.find()
-      .select('title status createdAt')
-      .populate('seller', 'name')
+      .select("title status createdAt")
+      .populate("seller", "name")
       .sort({ createdAt: -1 })
       .limit(5);
 
@@ -286,27 +310,31 @@ exports.getDashboardStats = async (req, res, next) => {
         buyers,
         sellers,
         admins,
-        pendingSellers
+        pendingSellers,
       },
       properties: {
         total: totalProperties,
         approved: approvedProperties,
         pending: pendingProperties,
         rejected: rejectedProperties,
-        premium: premiumProperties
+        premium: premiumProperties,
       },
       appointments: {
         total: totalAppointments,
         scheduled: scheduledAppointments,
-        completed: completedAppointments
+        completed: completedAppointments,
       },
       recentActivity: {
         users: recentUsers,
-        properties: recentProperties
-      }
+        properties: recentProperties,
+      },
     };
 
-    return ResponseHandler.success(res, stats, 'Dashboard statistics fetched successfully');
+    return ResponseHandler.success(
+      res,
+      stats,
+      "Dashboard statistics fetched successfully",
+    );
   } catch (error) {
     next(error);
   }
@@ -317,11 +345,11 @@ exports.toggleUserStatus = async (req, res, next) => {
     const user = await User.findById(req.params.id);
 
     if (!user) {
-      return ResponseHandler.error(res, 'User not found', 404);
+      return ResponseHandler.error(res, "User not found", 404);
     }
 
     if (user.role === USER_ROLES.ADMIN) {
-      return ResponseHandler.error(res, 'Cannot deactivate admin user', 400);
+      return ResponseHandler.error(res, "Cannot deactivate admin user", 400);
     }
 
     user.isActive = !user.isActive;
@@ -330,7 +358,7 @@ exports.toggleUserStatus = async (req, res, next) => {
     return ResponseHandler.success(
       res,
       user,
-      `User ${user.isActive ? 'activated' : 'deactivated'} successfully`
+      `User ${user.isActive ? "activated" : "deactivated"} successfully`,
     );
   } catch (error) {
     next(error);
@@ -352,44 +380,44 @@ exports.getAnalytics = async (req, res, next) => {
       { $match: { status: PROPERTY_STATUS.APPROVED, ...dateFilter } },
       {
         $group: {
-          _id: '$configuration',
+          _id: "$configuration",
           count: { $sum: 1 },
-          avgPrice: { $avg: '$price' }
-        }
-      }
+          avgPrice: { $avg: "$price" },
+        },
+      },
     ]);
 
     const propertiesByCity = await Property.aggregate([
       { $match: { status: PROPERTY_STATUS.APPROVED, ...dateFilter } },
       {
         $group: {
-          _id: '$location.city',
-          count: { $sum: 1 }
-        }
+          _id: "$location.city",
+          count: { $sum: 1 },
+        },
       },
       { $sort: { count: -1 } },
-      { $limit: 10 }
+      { $limit: 10 },
     ]);
 
     const appointmentsByType = await Appointment.aggregate([
       { $match: dateFilter },
       {
         $group: {
-          _id: '$type',
-          count: { $sum: 1 }
-        }
-      }
+          _id: "$type",
+          count: { $sum: 1 },
+        },
+      },
     ]);
 
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const newUsersLast30Days = await User.countDocuments({
-      createdAt: { $gte: thirtyDaysAgo }
+      createdAt: { $gte: thirtyDaysAgo },
     });
 
     const newPropertiesLast30Days = await Property.countDocuments({
-      createdAt: { $gte: thirtyDaysAgo }
+      createdAt: { $gte: thirtyDaysAgo },
     });
 
     const analytics = {
@@ -398,11 +426,15 @@ exports.getAnalytics = async (req, res, next) => {
       appointmentsByType,
       growth: {
         newUsersLast30Days,
-        newPropertiesLast30Days
-      }
+        newPropertiesLast30Days,
+      },
     };
 
-    return ResponseHandler.success(res, analytics, 'Analytics fetched successfully');
+    return ResponseHandler.success(
+      res,
+      analytics,
+      "Analytics fetched successfully",
+    );
   } catch (error) {
     next(error);
   }
